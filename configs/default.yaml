@@ -1,0 +1,69 @@
+# AEGIS Default Configuration
+
+scan:
+  # Directories to skip
+  exclude:
+    - .git
+    - __pycache__
+    - node_modules
+    - .venv
+    - venv
+    - dist
+    - build
+    - .eggs
+    - "*.egg-info"
+
+  # Max file size to scan (bytes)
+  max_file_size: 1048576  # 1MB
+
+  # File extensions to scan
+  extensions:
+    - .py
+    - .js
+    - .ts
+    - .jsx
+    - .tsx
+    - .env
+    - .yaml
+    - .yml
+    - .json
+    - .toml
+    - .cfg
+    - .ini
+    - .xml
+    - .sh
+    - .bash
+    - .dockerfile
+
+layers:
+  secrets:
+    enabled: true
+    # Additional patterns (regex)
+    custom_patterns: []
+
+  dependencies:
+    enabled: true
+    # Package managers to check
+    managers:
+      - pip
+      - npm
+      - cargo
+
+risk_scoring:
+  # Severity weights
+  weights:
+    critical: 10.0
+    high: 7.0
+    medium: 4.0
+    low: 2.0
+    info: 0.0
+
+reporting:
+  # Default output format
+  format: text
+
+  # Colors in terminal
+  color: true
+
+  # Show evidence in findings
+  show_evidence: true
