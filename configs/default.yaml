@@ -67,3 +67,7 @@ reporting:
 
   # Show evidence in findings
   show_evidence: true
+
+  # Only report findings at or above this severity
+  # (CLI flag --min-severity overrides this)
+  min_severity: info

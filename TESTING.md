@@ -1,0 +1,118 @@
+# 🧪 AEGIS Testing Guide
+
+> Panduan resmi untuk tester/reviewer sebelum approve PR.
+> Referensi saat ini: PR `feat/v1.1.0` → release [[v1.1.0]].
+
+---
+
+## 0. Setup
+
+```powershell
+git fetch origin
+git checkout feat/v1.1.0
+pip install -e ".[dev]"
+
+# Folder kerja untuk test manual (pakai key PALSU saja!)
+mkdir C:\tmp\aegis-test; cd C:\tmp\aegis-test
+
+# Fixture dirakit runtime — source/docs tidak pernah memuat key utuh
+# (GitHub Push Protection menolak push jika ada string berpola key asli)
+$key = "sk-proj-" + ("a" * 20) + "T3Bl" + "bkFJ" + ("b" * 11)
+'OPENAI_KEY = "' + $key + '"' | Out-File app.py
+"flask>=1.0" | Out-File requirements.txt   # medium: unpinned dependency
+```
+
+⚠️ **Aturan penting:** hanya gunakan key palsu/dummy. Fixture key berpola asli
+**tidak boleh di-commit** — GitHub Push Protection akan menolak push
+(sudah terjadi sekali; fixture di unit test dirakit runtime untuk alasan ini).
+
+---
+
+## A. Test Otomatis (wajib, ±1 menit)
+
+| Perintah | Kriteria lulus |
+|----------|----------------|
+| `pytest -v` | **72 passed**, 0 failed |
+| `ruff check src/ tests/` | `All checks passed!` |
+| `mypy src/` | `Success: no issues found in 12 source files` |
+
+Peta file test:
+
+| File | Cakupan |
+|------|---------|
+| `tests/test_models.py` | Finding, ScanResult, Severity |
+| `tests/test_config.py` | Loader YAML, merge defaults, helper severity |
+| `tests/test_secrets.py` | Semua pola secrets + layer config-aware |
+| `tests/test_dependencies.py` | Parser requirements / package-lock / pyproject |
+| `tests/test_scorer.py` | Rumus risk score |
+| `tests/test_cli.py` | CLI end-to-end: exit codes, format, config, init |
+
+### CI GitHub Actions
+
+Cek tab **Checks** pada PR — workflow `test.yml` menjalankan pytest + ruff +
+mypy pada Python **3.10 / 3.12 / 3.14** (ubuntu-latest). Ketiga matrix harus
+hijau sebelum merge.
+
+---
+
+## B. Test Manual — Acceptance (9 skenario)
+
+Jalankan dari `C:\tmp\aegis-test`. Catat hasil aktual vs ekspektasi di kolom
+kanan; semua harus cocok.
+
+| # | Skenario | Perintah | Ekspektasi |
+|---|----------|----------|------------|
+| 1 | Deteksi pola baru | `aegis scan .` | `[!] CRITICAL (1)` → *OpenAI API Key* di `app.py:1`; juga ada `[!] HIGH` unpinned… lihat #2 |
+| 2 | Exit code mode auto | `$LASTEXITCODE` setelah #1 | `2` (karena ada CRITICAL) |
+| 3 | Threshold CI | `aegis scan --fail-on high .` → `$LASTEXITCODE` | `1` — critical ≥ high lolos threshold |
+| 4 | Non-fail | `aegis scan --fail-on never .` → `$LASTEXITCODE` | selalu `0`, laporan tetap tampil penuh |
+| 5 | Filter severity | `aegis scan --min-severity high .` | finding MEDIUM (unpinned) tidak tampil; muncul *"below 'high' threshold"* |
+| 6 | Config disable layer | `cd` ke folder lain → `aegis init` → ubah blok `dependencies:` menjadi `enabled: false` → `aegis scan --config aegis.yaml C:\tmp\aegis-test` | tidak ada lagi *"Unpinned Dependency"*; layer yang jalan hanya `secrets` |
+| 7 | Init anti-timpa | `aegis init` dua kali di folder yang sama | panggilan kedua error (`already exists`), file lama tidak berubah |
+| 8 | SARIF valid | `aegis scan --format sarif . > out.sarif` | JSON valid: `"version": "2.1.0"`, `"tool": "AEGIS"`, `"results"` berisi ≥1 entry dengan `locations` |
+| 9 | Bug fix max_file_size | `'AWS_KEY = "AKIAIOSFODNN7EXAMPLE"' | Out-File big.py` lalu tambahkan padding komentar sampai >1 MB → `aegis scan .` | `big.py` dilewati; `app.py` tetap terdeteksi |
+
+Contoh bikin big.py >1MB:
+
+```powershell
+'AWS_KEY = "AKIAIOSFODNN7EXAMPLE"' | Out-File big.py
+("# " + ("x" * 100)) * 11000 | Out-File -Append big.py
+(Get-Item big.py).Length    # pastikan > 1048576
+```
+
+Validasi SARIF tanpa upload:
+
+```powershell
+Get-Content out.sarif | python -m json.tool | Select-Object -First 10
+```
+
+---
+
+## C. Checklist Regresi (perilaku lama tidak boleh berubah)
+
+- [ ] Scan project bersih → exit `0`, tulisan `[OK] No security issues found!`
+- [ ] Ada findings non-critical saja → exit `1`
+- [ ] Ada CRITICAL → exit `2` *(mode auto = default, sama seperti v0.1.0)*
+- [ ] `aegis scan --format json .` → JSON memuat `"tool": "aegis"` dan `"version": "..."` (baru di v1.1, tapi struktur findings tidak berubah)
+- [ ] Scan project nyata (misal repo web internal) tetap selesai < 30s tanpa crash
+
+---
+
+## D. Setelah Semua Hijau
+
+1. Approve PR `feat/v1.1.0`
+2. Merge ke `main` (squash atau merge commit — bebas)
+3. Tag release: `git tag v1.1.0 && git push origin main --tags`
+4. Centang checklist status di catatan Obsidian `Projact/AEGIS/v1.1.0.md`
+
+---
+
+## Menambah Skenario Baru
+
+Test manual baru sebaiknya selalu disertai unit test permanen:
+
+1. Tambah test di `tests/test_*.py` sesuai area
+2. Jalankan `pytest -v` sampai hijau
+3. Update tabel di atas + `CHANGELOG.md`
+
+> *"Audit yourself before someone else does."* — Project 001
