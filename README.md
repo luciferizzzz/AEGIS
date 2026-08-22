@@ -380,6 +380,17 @@ mypy src/                 # type check (strict)
 
 Please make sure all three pass before opening a PR.
 
+## Testing
+
+Full testing guide for reviewers and contributors — including manual
+acceptance scenarios and regression checklist — lives in [TESTING.md](TESTING.md).
+
+Quick check:
+
+```bash
+pytest -v && ruff check src/ tests/ && mypy src/
+```
+
 ## License
 
 [MIT](LICENSE) — © Project 001 (Levtikvah & M.L)
