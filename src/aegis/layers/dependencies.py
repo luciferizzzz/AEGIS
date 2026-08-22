@@ -9,8 +9,7 @@ from pathlib import Path
 from aegis.layers.base import BaseLayer
 from aegis.models import Finding, Severity
 
-
-# Known vulnerable package patterns (simplified for MVP)
+# Known vulnerable package patterns (curated offline database)
 VULNERABLE_PACKAGES: dict[str, list[str]] = {
     "requests": ["2.19.0", "2.19.1", "2.20.0", "2.20.1"],
     "flask": ["0.10", "0.10.1", "0.11", "0.11.1"],
@@ -18,15 +17,10 @@ VULNERABLE_PACKAGES: dict[str, list[str]] = {
     "pillow": ["6.0.0", "6.1.0", "6.2.0", "6.2.1", "6.2.2"],
     "cryptography": ["2.0", "2.0.1", "2.0.2", "2.0.3"],
     "urllib3": ["1.24.0", "1.24.1", "1.24.2", "1.25.0", "1.25.1"],
+    "lodash": ["4.17.4", "4.17.10", "4.17.11"],
+    "jinja2": ["2.10", "2.10.1", "2.11.0"],
+    "pyyaml": ["5.1", "5.1.1", "5.1.2"],
 }
-
-# Unpinned version indicators
-UNPINNED_PATTERNS = [
-    re.compile(r"^>=?\s*[\d]"),    # >=1.0
-    re.compile(r"^~=\s*[\d]"),     # ~=1.0
-    re.compile(r"^\*\s*$"),        # * (any version)
-    re.compile(r"^latest$"),       # latest
-]
 
 
 class DependenciesLayer(BaseLayer):
@@ -54,7 +48,6 @@ class DependenciesLayer(BaseLayer):
     def _find_dep_files(self, directory: Path) -> list[Path]:
         """Find all dependency files in directory."""
         dep_files: list[Path] = []
-        exclude = [".git", "__pycache__", "node_modules", ".venv", "venv"]
 
         patterns = [
             "requirements*.txt",
@@ -67,16 +60,15 @@ class DependenciesLayer(BaseLayer):
 
         for pattern in patterns:
             for file_path in directory.rglob(pattern):
-                if not self._should_skip(file_path, exclude):
+                if not self._should_skip(file_path):
                     dep_files.append(file_path)
 
         return dep_files
 
     def _scan_file(self, file_path: Path) -> list[Finding]:
         """Scan a dependency file."""
-        try:
-            content = file_path.read_text(encoding="utf-8", errors="ignore")
-        except (OSError, PermissionError):
+        content = self._read_text(file_path)
+        if content is None:
             return []
 
         name = file_path.name.lower()
@@ -131,7 +123,9 @@ class DependenciesLayer(BaseLayer):
                             layer="dependencies",
                             severity=Severity.HIGH,
                             title="Known Vulnerable Dependency",
-                            description=f"{package_name}=={version} has known security vulnerabilities",
+                            description=(
+                                f"{package_name}=={version} has known security vulnerabilities"
+                            ),
                             file_path=str(file_path),
                             line_number=line_num,
                             evidence=line,
@@ -152,6 +146,8 @@ class DependenciesLayer(BaseLayer):
 
         packages = data.get("dependencies", {})
         for name, info in packages.items():
+            if not isinstance(info, dict):
+                continue
             version = info.get("version", "")
             if not version:
                 continue
@@ -162,18 +158,21 @@ class DependenciesLayer(BaseLayer):
                 # Check full version and major.minor
                 ver_parts = version.split(".")
                 check_ver = ".".join(ver_parts[:2]) if len(ver_parts) >= 2 else version
-                if version in VULNERABLE_PACKAGES[name_lower] or check_ver in VULNERABLE_PACKAGES[name_lower]:
-                        findings.append(
-                            Finding(
-                                layer="dependencies",
-                                severity=Severity.HIGH,
-                                title="Known Vulnerable Dependency",
-                                description=f"{name}@{version} has known security vulnerabilities",
-                                file_path=str(file_path),
-                                evidence=f"{name}@{version}",
-                                recommendation=f"Update {name} to the latest stable version",
-                            )
+                if (
+                    version in VULNERABLE_PACKAGES[name_lower]
+                    or check_ver in VULNERABLE_PACKAGES[name_lower]
+                ):
+                    findings.append(
+                        Finding(
+                            layer="dependencies",
+                            severity=Severity.HIGH,
+                            title="Known Vulnerable Dependency",
+                            description=f"{name}@{version} has known security vulnerabilities",
+                            file_path=str(file_path),
+                            evidence=f"{name}@{version}",
+                            recommendation=f"Update {name} to the latest stable version",
                         )
+                    )
 
         return findings
 
@@ -181,7 +180,7 @@ class DependenciesLayer(BaseLayer):
         """Parse pyproject.toml for dependencies."""
         findings: list[Finding] = []
 
-        # Simple regex-based parsing for MVP
+        # Simple regex-based parsing (no tomllib dependency needed for 3.10 support)
         in_deps = False
         for line_num, line in enumerate(content.splitlines(), start=1):
             stripped = line.strip()
@@ -212,7 +211,9 @@ class DependenciesLayer(BaseLayer):
                                 file_path=str(file_path),
                                 line_number=line_num,
                                 evidence=stripped,
-                                recommendation=f"Pin to a specific version",
+                                recommendation=(
+                                    f"Pin to a specific version: {package_name}=={version}"
+                                ),
                             )
                         )
 

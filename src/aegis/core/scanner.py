@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
+from typing import Any
 
+from aegis.core.config import get_excludes, get_max_file_size, is_layer_enabled
 from aegis.core.scorer import calculate_score
 from aegis.layers.base import BaseLayer
 from aegis.layers.dependencies import DependenciesLayer
 from aegis.layers.secrets import SecretsLayer
 from aegis.models import Finding, ScanResult, Severity
-
 
 # Registry of available layers
 LAYER_REGISTRY: dict[str, type[BaseLayer]] = {
@@ -27,14 +28,14 @@ def get_available_layers() -> list[str]:
 def scan(
     target: Path,
     layers: list[str] | None = None,
-    config: dict | None = None,
+    config: dict[str, Any] | None = None,
 ) -> ScanResult:
     """Run a security scan on the target path.
 
     Args:
         target: Directory or file to scan.
-        layers: Specific layers to run (None = all enabled).
-        config: Optional configuration dict.
+        layers: Specific layers to run (None = all enabled in config).
+        config: Optional configuration dict (see core.config.load_config).
 
     Returns:
         ScanResult with all findings and score.
@@ -43,17 +44,11 @@ def scan(
 
     # Determine which layers to run
     if layers is None:
-        enabled = config.get("layers", {}) if config else {}
         active_layers = [
-            name
-            for name, layer_config in enabled.items()
-            if isinstance(layer_config, dict) and layer_config.get("enabled", True)
+            name for name in LAYER_REGISTRY if is_layer_enabled(config, name)
         ]
-        # If no config, run all layers
-        if not active_layers:
-            active_layers = list(LAYER_REGISTRY.keys())
     else:
-        active_layers = [l for l in layers if l in LAYER_REGISTRY]
+        active_layers = [name for name in layers if name in LAYER_REGISTRY]
 
     # Run layers
     all_findings: list[Finding] = []
@@ -64,7 +59,7 @@ def scan(
         if layer_class is None:
             continue
 
-        layer = layer_class()
+        layer = layer_class(config=config)
         try:
             findings = layer.scan(target)
             all_findings.extend(findings)
@@ -82,7 +77,7 @@ def scan(
             )
 
     # Count files scanned
-    files_scanned = _count_files(target)
+    files_scanned = _count_files(target, config)
 
     # Calculate score
     score = calculate_score(all_findings)
@@ -98,17 +93,24 @@ def scan(
     )
 
 
-def _count_files(target: Path) -> int:
+def _count_files(target: Path, config: dict[str, Any] | None = None) -> int:
     """Count scannable files in target."""
     if target.is_file():
         return 1
 
     count = 0
-    exclude = [".git", "__pycache__", "node_modules", ".venv", "venv"]
+    exclude = get_excludes(config)
+    max_size = get_max_file_size(config)
 
     for item in target.rglob("*"):
         if item.is_file():
             parts = item.parts
-            if not any(ex in parts for ex in exclude):
-                count += 1
+            if any(ex in parts for ex in exclude):
+                continue
+            try:
+                if item.stat().st_size > max_size:
+                    continue
+            except OSError:
+                continue
+            count += 1
     return count
