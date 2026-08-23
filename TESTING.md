@@ -1,7 +1,7 @@
 # 🧪 AEGIS Testing Guide
 
 > Panduan resmi untuk tester/reviewer sebelum approve PR.
-> Referensi saat ini: PR `feat/v1.1.0` → release [[v1.1.0]].
+> Referensi saat ini: release v1.2.0 (Layer 3: Code Patterns).
 
 ---
 
@@ -9,7 +9,7 @@
 
 ```powershell
 git fetch origin
-git checkout feat/v1.1.0
+git checkout feat/v1.2.0
 pip install -e ".[dev]"
 
 # Folder kerja untuk test manual (pakai key PALSU saja!)
@@ -32,9 +32,9 @@ $key = "sk-proj-" + ("a" * 20) + "T3Bl" + "bkFJ" + ("b" * 11)
 
 | Perintah | Kriteria lulus |
 |----------|----------------|
-| `pytest -v` | **72 passed**, 0 failed |
+| `pytest -v` | **112 passed**, 0 failed |
 | `ruff check src/ tests/` | `All checks passed!` |
-| `mypy src/` | `Success: no issues found in 12 source files` |
+| `mypy src/` | `Success: no issues found in 13 source files` |
 
 Peta file test:
 
@@ -44,6 +44,7 @@ Peta file test:
 | `tests/test_config.py` | Loader YAML, merge defaults, helper severity |
 | `tests/test_secrets.py` | Semua pola secrets + layer config-aware |
 | `tests/test_dependencies.py` | Parser requirements / package-lock / pyproject |
+| `tests/test_patterns.py` | Layer 3: SQLi / XSS / deserialization / eval-exec / shell |
 | `tests/test_scorer.py` | Rumus risk score |
 | `tests/test_cli.py` | CLI end-to-end: exit codes, format, config, init |
 
@@ -67,10 +68,24 @@ kanan; semua harus cocok.
 | 3 | Threshold CI | `aegis scan --fail-on high .` → `$LASTEXITCODE` | `1` — critical ≥ high lolos threshold |
 | 4 | Non-fail | `aegis scan --fail-on never .` → `$LASTEXITCODE` | selalu `0`, laporan tetap tampil penuh |
 | 5 | Filter severity | `aegis scan --min-severity high .` | finding MEDIUM (unpinned) tidak tampil; muncul *"below 'high' threshold"* |
-| 6 | Config disable layer | `cd` ke folder lain → `aegis init` → ubah blok `dependencies:` menjadi `enabled: false` → `aegis scan --config aegis.yaml C:\tmp\aegis-test` | tidak ada lagi *"Unpinned Dependency"*; layer yang jalan hanya `secrets` |
+| 6 | Config disable layer | `cd` ke folder lain → `aegis init` → ubah blok `dependencies:` menjadi `enabled: false` → `aegis scan --config aegis.yaml C:\tmp\aegis-test` | tidak ada lagi *"Unpinned Dependency"*; layer `dependencies` tidak masuk daftar *Layers run* |
 | 7 | Init anti-timpa | `aegis init` dua kali di folder yang sama | panggilan kedua error (`already exists`), file lama tidak berubah |
 | 8 | SARIF valid | `aegis scan --format sarif . > out.sarif` | JSON valid: `"version": "2.1.0"`, `"tool": "AEGIS"`, `"results"` berisi ≥1 entry dengan `locations` |
 | 9 | Bug fix max_file_size | `'AWS_KEY = "AKIAIOSFODNN7EXAMPLE"' | Out-File big.py` lalu tambahkan padding komentar sampai >1 MB → `aegis scan .` | `big.py` dilewati; `app.py` tetap terdeteksi |
+
+### Skenario tambahan v1.2.0 (Layer 3: code-patterns)
+
+```powershell
+'import os; os.system("ping " + host)'        | Out-File shell.py
+'sql = "SELECT * FROM users WHERE id=" + uid' | Out-File sqli.py
+'data = pickle.loads(payload)'                | Out-File deser.py
+aegis scan --layer code-patterns .
+```
+
+Ekspektasi: tiga file terdeteksi (*os.system Call*, *SQL Injection via String
+Concatenation*, *Unsafe Pickle Deserialization*), semuanya HIGH, exit code `1`
+(tidak ada critical dari Layer 3). File `.md` berisi teks `eval(x)` **tidak**
+terdeteksi — layer hanya memindai ekstensi source code.
 
 Contoh bikin big.py >1MB:
 
@@ -100,10 +115,10 @@ Get-Content out.sarif | python -m json.tool | Select-Object -First 10
 
 ## D. Setelah Semua Hijau
 
-1. Approve PR `feat/v1.1.0`
-2. Merge ke `main` (squash atau merge commit — bebas)
-3. Tag release: `git tag v1.1.0 && git push origin main --tags`
-4. Centang checklist status di catatan Obsidian `Projact/AEGIS/v1.1.0.md`
+1. Approve PR `feat/v1.2.0`
+2. Merge ke `main` (merge commit `--no-ff` — histori branch tetap terlihat)
+3. Tag release: `git tag v1.2.0 && git push origin main --tags`
+4. Centang checklist status di catatan Obsidian `Projact/AEGIS/v1.2.0.md`
 
 ---
 

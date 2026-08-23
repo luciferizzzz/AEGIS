@@ -49,6 +49,9 @@ layers:
       - npm
       - cargo
 
+  code-patterns:
+    enabled: true
+
 risk_scoring:
   # Severity weights
   weights:

@@ -195,6 +195,8 @@ layers:
     enabled: true
   dependencies:
     enabled: true
+  code-patterns:
+    enabled: true
 
 risk_scoring:
   weights:

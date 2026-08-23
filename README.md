@@ -10,7 +10,7 @@ Runs 100% locally. No cloud. No data leaves your machine.
 [![Tests](https://github.com/luciferizzzz/AEGIS/actions/workflows/test.yml/badge.svg)](https://github.com/luciferizzzz/AEGIS/actions/workflows/test.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.1.0-orange)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.0-orange)](CHANGELOG.md)
 
 </div>
 
@@ -59,6 +59,8 @@ philosophy:
   connection strings, and more
 - 📦 **Dependency Audit** — unpinned versions and known-vulnerable packages
   across `requirements.txt`, `package-lock.json`, and `pyproject.toml`
+- 🧠 **Code Patterns** — SQL injection, XSS sinks, insecure deserialization,
+  dynamic `eval`/`exec`, shell injection across 20+ source languages
 - 🎯 **Risk Scoring** — a single 0–10 score that prioritizes what matters
 - 🧩 **Modular Layers** — run everything or target one layer per scan
 - ⚙️ **Configurable** — YAML config with excludes, file-size limits, layer toggles
@@ -80,7 +82,7 @@ Verify:
 
 ```bash
 aegis --version
-# aegis, version 1.1.0
+# aegis, version 1.2.0
 ```
 
 For development (tests + lint + type check):
@@ -136,7 +138,7 @@ Scan a file or directory.
 
 | Option | Description |
 |---|---|
-| `-l, --layer [all\|secrets\|dependencies]` | Layer(s) to run. Default: `all` |
+| `-l, --layer [all\|secrets\|dependencies\|code-patterns]` | Layer(s) to run. Default: `all` |
 | `-f, --format [text\|json\|sarif]` | Output format. Default: `text` |
 | `-c, --config PATH` | YAML config file (see [Configuration](#configuration)) |
 | `--min-severity [critical\|high\|medium\|low\|info]` | Only display findings at/above this severity (overrides config) |
@@ -162,7 +164,7 @@ Print version.
 |---|---|---|---|
 | 1 | `secrets` | ✅ Active | API keys, tokens, passwords, private keys, connection strings, JWTs |
 | 2 | `dependencies` | ✅ Active | Known-vulnerable package versions, unpinned dependencies |
-| 3 | `code-patterns` | 🚧 Planned | SQL injection, XSS, insecure deserialization |
+| 3 | `code-patterns` | ✅ Active | SQL injection, XSS, insecure deserialization, eval/exec, shell injection |
 | 4 | `configuration` | 🚧 Planned | CORS misconfig, debug mode in prod, insecure defaults |
 | 5 | `infrastructure` | 🚧 Planned | Docker security, cloud misconfigurations, network policies |
 
@@ -174,6 +176,15 @@ with embedded credentials, and generic high-entropy strings.
 
 Dependency audit supports: `requirements*.txt`, `package-lock.json`,
 `pyproject.toml`.
+
+Code patterns scans only source files (`.py`, `.js`, `.ts`, `.jsx`, `.tsx`,
+`.php`, `.java`, `.go`, `.rb`, `.vue`, …) and detects: SQL built via f-string /
+`.format()` / concatenation / `%` formatting / template literals; XSS sinks
+(`innerHTML`, `dangerouslySetInnerHTML`, `document.write`, `v-html`);
+insecure deserialization (`pickle`, unsafe `yaml.load`, `unserialize`,
+`ObjectInputStream`); bare `eval`/`exec`; shell invocation (`os.system`,
+`os.popen`, `shell=True`). Safe variants (`yaml.safe_load`,
+`ast.literal_eval`) are not flagged.
 
 ## Risk Scoring
 
@@ -314,7 +325,8 @@ aegis scan --fail-on high .
 │                                                     │
 │  layers/base.py         abstract BaseLayer          │
 │    ├── layers/secrets.py       Layer 1              │
-│    └── layers/dependencies.py  Layer 2              │
+│    ├── layers/dependencies.py  Layer 2              │
+│    └── layers/patterns.py      Layer 3              │
 │    (+ future layers plug in here automatically)     │
 └─────────────────────────────────────────────────────┘
 ```
@@ -361,8 +373,9 @@ The CLI picks it up automatically — no other changes needed.
 - [x] **Phase 1 — MVP** (v0.1.0): secrets + dependencies layers, scoring, CLI, CI
 - [x] **Phase 2a** (v1.1.0): YAML config support, SARIF output, `--fail-on`,
       `--min-severity`, `aegis init`, expanded secret pattern set
-- [ ] **Phase 2b**: Layer 3 (code patterns), Layer 4 (configuration),
-      Layer 5 (infrastructure)
+- [x] **Phase 2b** (v1.2.0): Layer 3 — code patterns (SQLi, XSS,
+      deserialization, eval/exec, shell injection)
+- [ ] **Phase 2c**: Layer 4 (configuration), Layer 5 (infrastructure)
 - [ ] **Phase 3**: OWASP Top 10 mapping, NIST CSF mapping, SOC 2 mapping,
       pre-commit hook, GitHub Action marketplace release
 

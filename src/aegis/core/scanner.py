@@ -10,6 +10,7 @@ from aegis.core.config import get_excludes, get_max_file_size, is_layer_enabled
 from aegis.core.scorer import calculate_score
 from aegis.layers.base import BaseLayer
 from aegis.layers.dependencies import DependenciesLayer
+from aegis.layers.patterns import PatternsLayer
 from aegis.layers.secrets import SecretsLayer
 from aegis.models import Finding, ScanResult, Severity
 
@@ -17,6 +18,7 @@ from aegis.models import Finding, ScanResult, Severity
 LAYER_REGISTRY: dict[str, type[BaseLayer]] = {
     "secrets": SecretsLayer,
     "dependencies": DependenciesLayer,
+    "code-patterns": PatternsLayer,
 }
 
 
