@@ -5,6 +5,7 @@ from pathlib import Path
 
 from click.testing import CliRunner
 
+import aegis
 from aegis.cli import main
 
 
@@ -13,7 +14,8 @@ class TestCLI:
         runner = CliRunner()
         result = runner.invoke(main, ["--version"])
         assert result.exit_code == 0
-        assert "aegis" in result.output.lower() or "1.1.0" in result.output
+        assert "aegis" in result.output.lower()
+        assert aegis.__version__ in result.output
 
     def test_layers_command(self):
         runner = CliRunner()
@@ -21,6 +23,7 @@ class TestCLI:
         assert result.exit_code == 0
         assert "secrets" in result.output
         assert "dependencies" in result.output
+        assert "code-patterns" in result.output
 
     def test_scan_nonexistent_target(self):
         runner = CliRunner()

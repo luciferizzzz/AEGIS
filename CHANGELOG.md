@@ -5,6 +5,33 @@ All notable changes to AEGIS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-08-23
+
+### Added
+
+- **Layer 3: Code Patterns** — new `code-patterns` layer detecting dangerous
+  constructs in source files (`layers/patterns.py`):
+  - **SQL injection** — f-string interpolation, `.format()`, string
+    concatenation, `%` formatting, and JS template literals used to build
+    queries.
+  - **XSS** — `dangerouslySetInnerHTML`, `.innerHTML =`, `document.write`,
+    Vue `v-html=`, Flask `render_template_string()` with a variable.
+  - **Insecure deserialization** — `pickle`/`cPickle`/`marshal` loads, unsafe
+    `yaml.load()` (without Safe/Full/Base loader), PHP `unserialize()`,
+    Java `ObjectInputStream`.
+  - **Dynamic code execution** — bare `eval()` / `exec()` (safe variants such
+    as `ast.literal_eval` and method calls like `model.eval()` are ignored).
+  - **Command injection** — `os.system`, `os.popen`, `subprocess` with
+    `shell=True`.
+- Source-file filter: the layer only scans code extensions (`.py`, `.js`,
+  `.ts`, `.jsx`, `.tsx`, `.php`, `.java`, `.go`, …) to keep false positives low.
+- 40 new unit tests covering every pattern family, safe-code negatives,
+  extension filtering, excluded dirs, config awareness, and registry wiring.
+
+### Tests
+
+- Grew from 72 to 112 tests.
+
 ## [1.1.0] - 2026-08-22
 
 ### Added
@@ -65,5 +92,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub Actions test workflow (pytest + ruff + mypy) on Python 3.10/3.12/3.14.
 - 39 unit tests.
 
+[1.2.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.2.0
 [1.1.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.1.0
 [0.1.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v0.1.0
