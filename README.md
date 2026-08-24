@@ -10,7 +10,7 @@ Runs 100% locally. No cloud. No data leaves your machine.
 [![Tests](https://github.com/luciferizzzz/AEGIS/actions/workflows/test.yml/badge.svg)](https://github.com/luciferizzzz/AEGIS/actions/workflows/test.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.2.0-orange)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.0-orange)](CHANGELOG.md)
 
 </div>
 
@@ -61,6 +61,8 @@ philosophy:
   across `requirements.txt`, `package-lock.json`, and `pyproject.toml`
 - 🧠 **Code Patterns** — SQL injection, XSS sinks, insecure deserialization,
   dynamic `eval`/`exec`, shell injection across 20+ source languages
+- ⚙️ **Configuration Audit** — debug mode in prod, wildcard CORS/hosts,
+  disabled TLS verification, weak session/CSRF settings, exposed endpoints
 - 🎯 **Risk Scoring** — a single 0–10 score that prioritizes what matters
 - 🧩 **Modular Layers** — run everything or target one layer per scan
 - ⚙️ **Configurable** — YAML config with excludes, file-size limits, layer toggles
@@ -138,7 +140,7 @@ Scan a file or directory.
 
 | Option | Description |
 |---|---|
-| `-l, --layer [all\|secrets\|dependencies\|code-patterns]` | Layer(s) to run. Default: `all` |
+| `-l, --layer [all\|secrets\|dependencies\|code-patterns\|configuration]` | Layer(s) to run. Default: `all` |
 | `-f, --format [text\|json\|sarif]` | Output format. Default: `text` |
 | `-c, --config PATH` | YAML config file (see [Configuration](#configuration)) |
 | `--min-severity [critical\|high\|medium\|low\|info]` | Only display findings at/above this severity (overrides config) |
@@ -165,7 +167,7 @@ Print version.
 | 1 | `secrets` | ✅ Active | API keys, tokens, passwords, private keys, connection strings, JWTs |
 | 2 | `dependencies` | ✅ Active | Known-vulnerable package versions, unpinned dependencies |
 | 3 | `code-patterns` | ✅ Active | SQL injection, XSS, insecure deserialization, eval/exec, shell injection |
-| 4 | `configuration` | 🚧 Planned | CORS misconfig, debug mode in prod, insecure defaults |
+| 4 | `configuration` | ✅ Active | Debug mode in prod, wildcard CORS/hosts, disabled TLS verification, weak session/CSRF settings, exposed endpoints |
 | 5 | `infrastructure` | 🚧 Planned | Docker security, cloud misconfigurations, network policies |
 
 Secrets currently detected include: AWS access/secret keys, GitHub tokens
@@ -186,22 +188,49 @@ insecure deserialization (`pickle`, unsafe `yaml.load`, `unserialize`,
 `os.popen`, `shell=True`). Safe variants (`yaml.safe_load`,
 `ast.literal_eval`) are not flagged.
 
+The `configuration` layer scans config files (`.yaml`, `.yml`, `.json`,
+`.toml`, `.ini`, `.cfg`, `.conf`, `.properties`, `.xml`), dotfiles
+(`.env*`, `.gitconfig`) and framework source files, detecting: debug mode
+left on (`app.run(debug=True)`, `DEBUG = True`, `FLASK_DEBUG=1`);
+wildcard CORS (`Access-Control-Allow-Origin: *`, Express/flask-cors/FastAPI/
+Spring wildcard origins); disabled TLS verification (`verify=False`,
+`rejectUnauthorized: false`, `InsecureSkipVerify`, `ssl.CERT_NONE`);
+hardening switched off (CSRF disabled, insecure session cookies);
+exposure defaults (`ALLOWED_HOSTS = ['*']`, actuator fully exposed,
+binding to `0.0.0.0`); and JWT `none` algorithms.
+Explicit allowlists and secure values are not flagged.
+
 ## Risk Scoring
 
-The score starts at **10.0 (perfect)** and decreases with findings, weighted by
-severity:
+The score starts at **10.0 (perfect posture)** and decreases with findings,
+weighted by severity:
 
 ```
-score = 10.0 - (weighted_sum / max_possible_weight) * 10.0
+score = 10.0 - (weighted_sum / max_possible) * 10.0
 ```
 
-| Severity | Weight | Score Range | Suggested Action |
-|---|---|---|---|
-| Critical | 10.0 | 9.0–10.0 remaining | Fix immediately / block release |
-| High | 7.0 | 7.0–8.9 | Fix within 24h |
-| Medium | 4.0 | 4.0–6.9 | Fix within 1 week |
-| Low | 2.0 | 1.0–3.9 | Schedule fix |
-| Info | 0.0 | 0.0–0.9 | Best-practice advice |
+Higher is better — this is a health score, not a damage scale:
+
+| Score | Level | Meaning |
+|---|---|---|
+| 8.0–10.0 | Healthy 🟢 | Clean scan, or only minor findings |
+| 6.0–7.9 | Fair 🟡 | Light-to-moderate findings present |
+| 4.0–5.9 | Poor 🟠 | Several significant findings |
+| 0.0–3.9 | Bad 🔴 | Heavy findings — a single critical drops the floor to 0.0 |
+
+Examples: clean project = `10.0` · one LOW finding = `8.0` · one MEDIUM =
+`6.0` · one HIGH = `3.0` · any CRITICAL (even a single one) = `0.0`.
+
+Each individual *finding* also carries a severity label, which drives the
+weighting above and the report colors:
+
+| Finding Severity | Weight |
+|---|---|
+| Critical | 10.0 |
+| High | 7.0 |
+| Medium | 4.0 |
+| Low | 2.0 |
+| Info | 0.0 |
 
 ## Output Formats
 
@@ -251,6 +280,10 @@ layers:
   secrets:
     enabled: true
   dependencies:
+    enabled: true
+  code-patterns:
+    enabled: true
+  configuration:
     enabled: true
 
 reporting:
@@ -324,9 +357,10 @@ aegis scan --fail-on high .
 │    └── core/reporter.py  text / JSON / SARIF        │
 │                                                     │
 │  layers/base.py         abstract BaseLayer          │
-│    ├── layers/secrets.py       Layer 1              │
-│    ├── layers/dependencies.py  Layer 2              │
-│    └── layers/patterns.py      Layer 3              │
+│    ├── layers/secrets.py        Layer 1              │
+│    ├── layers/dependencies.py   Layer 2              │
+│    ├── layers/patterns.py       Layer 3              │
+│    └── layers/configuration.py  Layer 4              │
 │    (+ future layers plug in here automatically)     │
 └─────────────────────────────────────────────────────┘
 ```
@@ -375,7 +409,9 @@ The CLI picks it up automatically — no other changes needed.
       `--min-severity`, `aegis init`, expanded secret pattern set
 - [x] **Phase 2b** (v1.2.0): Layer 3 — code patterns (SQLi, XSS,
       deserialization, eval/exec, shell injection)
-- [ ] **Phase 2c**: Layer 4 (configuration), Layer 5 (infrastructure)
+- [x] **Phase 2c** (v1.3.0): Layer 4 — configuration (debug mode, CORS,
+      TLS verification, session/CSRF hardening, exposure defaults, JWT alg)
+- [ ] **Phase 2d**: Layer 5 (infrastructure)
 - [ ] **Phase 3**: OWASP Top 10 mapping, NIST CSF mapping, SOC 2 mapping,
       pre-commit hook, GitHub Action marketplace release
 

@@ -5,6 +5,41 @@ All notable changes to AEGIS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-08-23
+
+### Added
+
+- **Layer 4: Configuration** — new `configuration` layer detecting insecure
+  application configuration across config files (`.yaml`, `.yml`, `.json`,
+  `.toml`, `.ini`, `.cfg`, `.conf`, `.properties`, `.xml`), dotfiles
+  (`.env*`, `.gitconfig`), and framework source files (`layers/configuration.py`):
+  - **Debug mode enabled** — Flask `app.run(debug=True)`, Django-style
+    `DEBUG = True`, `FLASK_DEBUG=1`, and `debug: true` in YAML/JSON configs.
+  - **CORS misconfiguration** — wildcard `Access-Control-Allow-Origin`,
+    Express `cors({ origin: '*' | true })`, flask-cors/FastAPI wildcard
+    origin lists, Django `CORS_ALLOW_ALL_ORIGINS`, Spring
+    `allowedOrigins("*")`.
+  - **Disabled TLS verification** — requests `verify=False`,
+    Node `rejectUnauthorized: false`, `NODE_TLS_REJECT_UNAUTHORIZED=0`,
+    Go `InsecureSkipVerify: true`, `ssl.CERT_NONE`, and config keys such as
+    `verify_ssl: false` / `sslVerify = false`.
+  - **Auth/session hardening switched off** — CSRF disabled
+    (`WTF_CSRF_ENABLED = False`), insecure session cookies
+    (`SESSION_COOKIE_SECURE/HTTPONLY = False`, `SAMESITE = 'None'`),
+    and config-file equivalents.
+  - **Exposure / insecure defaults** — Django `ALLOWED_HOSTS = ['*']`,
+    Spring Boot actuator fully exposed, services bound to `0.0.0.0`.
+  - **Unsafe JWT algorithms** — `alg: none` / `algorithms=["none"]`.
+- Source-file + config-file filter: the layer only scans configuration
+  extensions, `.env*`/`.gitconfig` dotfiles, and framework source extensions.
+- 49 new unit tests covering every pattern family, safe-config negatives,
+  file filtering, excluded dirs, line numbers/evidence, registry wiring,
+  and config awareness.
+
+### Tests
+
+- Grew from 112 to 161 tests.
+
 ## [1.2.0] - 2026-08-23
 
 ### Added
@@ -92,6 +127,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub Actions test workflow (pytest + ruff + mypy) on Python 3.10/3.12/3.14.
 - 39 unit tests.
 
+[1.3.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.3.0
 [1.2.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.2.0
 [1.1.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.1.0
 [0.1.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v0.1.0

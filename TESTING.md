@@ -1,7 +1,7 @@
 # 🧪 AEGIS Testing Guide
 
 > Panduan resmi untuk tester/reviewer sebelum approve PR.
-> Referensi saat ini: release v1.2.0 (Layer 3: Code Patterns).
+> Referensi saat ini: release v1.3.0 (Layer 4: Configuration).
 
 ---
 
@@ -9,7 +9,7 @@
 
 ```powershell
 git fetch origin
-git checkout feat/v1.2.0
+git checkout feat/v1.3.0
 pip install -e ".[dev]"
 
 # Folder kerja untuk test manual (pakai key PALSU saja!)
@@ -32,9 +32,9 @@ $key = "sk-proj-" + ("a" * 20) + "T3Bl" + "bkFJ" + ("b" * 11)
 
 | Perintah | Kriteria lulus |
 |----------|----------------|
-| `pytest -v` | **112 passed**, 0 failed |
+| `pytest -v` | **161 passed**, 0 failed |
 | `ruff check src/ tests/` | `All checks passed!` |
-| `mypy src/` | `Success: no issues found in 13 source files` |
+| `mypy src/` | `Success: no issues found in 14 source files` |
 
 Peta file test:
 
@@ -45,6 +45,7 @@ Peta file test:
 | `tests/test_secrets.py` | Semua pola secrets + layer config-aware |
 | `tests/test_dependencies.py` | Parser requirements / package-lock / pyproject |
 | `tests/test_patterns.py` | Layer 3: SQLi / XSS / deserialization / eval-exec / shell |
+| `tests/test_configuration.py` | Layer 4: debug mode / CORS / TLS verify / session-CSRF / exposure / JWT none |
 | `tests/test_scorer.py` | Rumus risk score |
 | `tests/test_cli.py` | CLI end-to-end: exit codes, format, config, init |
 
@@ -87,6 +88,22 @@ Concatenation*, *Unsafe Pickle Deserialization*), semuanya HIGH, exit code `1`
 (tidak ada critical dari Layer 3). File `.md` berisi teks `eval(x)` **tidak**
 terdeteksi — layer hanya memindai ekstensi source code.
 
+### Skenario tambahan v1.3.0 (Layer 4: configuration)
+
+```powershell
+'DEBUG = True'                                  | Out-File settings.py
+'response["Access-Control-Allow-Origin"] = "*" | Out-File cors.py
+'requests.get(url, verify=False)'               | Out-File tls.py
+'ALLOWED_HOSTS = ['"'"'*'"'"']'                 | Out-File hosts.py
+aegis scan --layer configuration .
+```
+
+Ekspektasi: keempat file terdeteksi (*Debug Mode Enabled in Settings*,
+*Wildcard CORS Header*, *TLS Verification Disabled (requests)*,
+*Wildcard Allowed Hosts*). Debug/CORS/TLS MEDIUM–HIGH, `ALLOWED_HOSTS` HIGH,
+exit code `1`. File `catatan.md` berisi `debug: true` **tidak** terdeteksi
+— layer hanya memindai config/source/dotfile (`.env*`, `.gitconfig`).
+
 Contoh bikin big.py >1MB:
 
 ```powershell
@@ -115,10 +132,10 @@ Get-Content out.sarif | python -m json.tool | Select-Object -First 10
 
 ## D. Setelah Semua Hijau
 
-1. Approve PR `feat/v1.2.0`
+1. Approve PR `feat/v1.3.0`
 2. Merge ke `main` (merge commit `--no-ff` — histori branch tetap terlihat)
-3. Tag release: `git tag v1.2.0 && git push origin main --tags`
-4. Centang checklist status di catatan Obsidian `Projact/AEGIS/v1.2.0.md`
+3. Tag release: `git tag v1.3.0 && git push origin main --tags`
+4. Centang checklist status di catatan Obsidian `Projact/AEGIS/v1.3.0.md`
 
 ---
 

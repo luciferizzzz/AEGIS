@@ -197,6 +197,8 @@ layers:
     enabled: true
   code-patterns:
     enabled: true
+  configuration:
+    enabled: true
 
 risk_scoring:
   weights:

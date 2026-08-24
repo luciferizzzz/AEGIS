@@ -24,6 +24,7 @@ class TestCLI:
         assert "secrets" in result.output
         assert "dependencies" in result.output
         assert "code-patterns" in result.output
+        assert "configuration" in result.output
 
     def test_scan_nonexistent_target(self):
         runner = CliRunner()

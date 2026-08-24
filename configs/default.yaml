@@ -52,6 +52,9 @@ layers:
   code-patterns:
     enabled: true
 
+  configuration:
+    enabled: true
+
 risk_scoring:
   # Severity weights
   weights:
