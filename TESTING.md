@@ -1,7 +1,7 @@
 # 🧪 AEGIS Testing Guide
 
 > Panduan resmi untuk tester/reviewer sebelum approve PR.
-> Referensi saat ini: release v1.3.0 (Layer 4: Configuration).
+> Referensi saat ini: v1.4.0 (Layer 5: Infrastructure) — semua 5 layer selesai.
 
 ---
 

@@ -10,7 +10,7 @@ Runs 100% locally. No cloud. No data leaves your machine.
 [![Tests](https://github.com/luciferizzzz/AEGIS/actions/workflows/test.yml/badge.svg)](https://github.com/luciferizzzz/AEGIS/actions/workflows/test.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.3.0-orange)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4.0-orange)](CHANGELOG.md)
 
 </div>
 
@@ -168,7 +168,7 @@ Print version.
 | 2 | `dependencies` | ✅ Active | Known-vulnerable package versions, unpinned dependencies |
 | 3 | `code-patterns` | ✅ Active | SQL injection, XSS, insecure deserialization, eval/exec, shell injection |
 | 4 | `configuration` | ✅ Active | Debug mode in prod, wildcard CORS/hosts, disabled TLS verification, weak session/CSRF settings, exposed endpoints |
-| 5 | `infrastructure` | 🚧 Planned | Docker security, cloud misconfigurations, network policies |
+| 5 | `infrastructure` | ✅ Active | Docker misconfigurations, Kubernetes privilege escalation, GitHub Actions injection, Terraform/CloudFormation secrets |
 
 Secrets currently detected include: AWS access/secret keys, GitHub tokens
 (classic, OAuth, fine-grained), Google API keys, Slack tokens, OpenAI API keys,
@@ -360,8 +360,8 @@ aegis scan --fail-on high .
 │    ├── layers/secrets.py        Layer 1              │
 │    ├── layers/dependencies.py   Layer 2              │
 │    ├── layers/patterns.py       Layer 3              │
-│    └── layers/configuration.py  Layer 4              │
-│    (+ future layers plug in here automatically)     │
+│    ├── layers/configuration.py  Layer 4              │
+│    └── layers/infrastructure.py Layer 5              │
 └─────────────────────────────────────────────────────┘
 ```
 
@@ -411,8 +411,9 @@ The CLI picks it up automatically — no other changes needed.
       deserialization, eval/exec, shell injection)
 - [x] **Phase 2c** (v1.3.0): Layer 4 — configuration (debug mode, CORS,
       TLS verification, session/CSRF hardening, exposure defaults, JWT alg)
-- [ ] **Phase 2d**: Layer 5 (infrastructure)
-- [ ] **Phase 3**: OWASP Top 10 mapping, NIST CSF mapping, SOC 2 mapping,
+- [x] **Phase 2d** (v1.4.0): Layer 5 — infrastructure (Docker, Kubernetes,
+      GitHub Actions, Terraform/CloudFormation)
+- [ ] **Phase 3**: Advanced risk scoring, OWASP Top 10 mapping, NIST CSF mapping, SOC 2 mapping,
       pre-commit hook, GitHub Action marketplace release
 
 See [CHANGELOG.md](CHANGELOG.md) for details.

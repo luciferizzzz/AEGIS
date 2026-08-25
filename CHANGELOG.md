@@ -5,6 +5,33 @@ All notable changes to AEGIS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-08-25
+
+### Added
+
+- **Layer 5: Infrastructure** — new `infrastructure` layer detecting insecure
+  infrastructure across Docker, Kubernetes, GitHub Actions, and Terraform/CloudFormation:
+  - **Docker security** — running as root (no USER directive), unpinned/`latest`
+    image tags, unnecessary EXPOSE, COPY/ADD of secret files, missing HEALTHCHECK,
+    privileged mode, Docker socket mounting.
+  - **Kubernetes misconfigurations** — privileged containers, Docker socket mounts,
+    `allowPrivilegeEscalation: true`, `hostPID`/`hostNetwork` enabled, Secrets
+    with base64 data.
+  - **GitHub Actions** — unpinned action tags (v1/main/master), script injection
+    via `${{ github.event.* }}` / `${{ inputs.* }}` expressions in `run` steps.
+  - **Terraform / CloudFormation** — hard-coded AWS access keys (`AKIA*`),
+    S3 bucket public ACLs, IAM admin wildcard policies.
+- Smart file classification: Dockerfiles by name, `.tf`/`.tfvars` for Terraform,
+  Kubernetes manifests detected via `apiVersion`/`kind` markers in YAML, GitHub
+  Actions via `.github/workflows/` path.
+- 49 new unit tests covering every pattern family, safe-code negatives, file
+  filtering, excluded dirs, line numbers/evidence, registry wiring, and config
+  awareness.
+
+### Tests
+
+- Grew from 161 to 210 tests.
+
 ## [1.3.0] - 2026-08-24
 
 ### Added
@@ -127,6 +154,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub Actions test workflow (pytest + ruff + mypy) on Python 3.10/3.12/3.14.
 - 39 unit tests.
 
+[1.4.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.4.0
 [1.3.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.3.0
 [1.2.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.2.0
 [1.1.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.1.0

@@ -55,6 +55,9 @@ layers:
   configuration:
     enabled: true
 
+  infrastructure:
+    enabled: true
+
 risk_scoring:
   # Severity weights
   weights:
