@@ -11,6 +11,7 @@ from aegis.core.scorer import calculate_score
 from aegis.layers.base import BaseLayer
 from aegis.layers.configuration import ConfigurationLayer
 from aegis.layers.dependencies import DependenciesLayer
+from aegis.layers.infrastructure import InfrastructureLayer
 from aegis.layers.patterns import PatternsLayer
 from aegis.layers.secrets import SecretsLayer
 from aegis.models import Finding, ScanResult, Severity
@@ -21,6 +22,7 @@ LAYER_REGISTRY: dict[str, type[BaseLayer]] = {
     "dependencies": DependenciesLayer,
     "code-patterns": PatternsLayer,
     "configuration": ConfigurationLayer,
+    "infrastructure": InfrastructureLayer,
 }
 
 

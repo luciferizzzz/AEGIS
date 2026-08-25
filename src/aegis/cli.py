@@ -199,6 +199,8 @@ layers:
     enabled: true
   configuration:
     enabled: true
+  infrastructure:
+    enabled: true
 
 risk_scoring:
   weights:
