@@ -1,0 +1,8 @@
+- id: aegis
+  name: AEGIS Security Scan
+  description: Scan for secrets, vulnerable dependencies, code patterns, misconfigurations, and infrastructure issues
+  entry: aegis-scan
+  language: python
+  types_or: [python, javascript, typescript, yaml, json, toml, dockerfile]
+  stages: [pre-commit]
+  args: ["--fail-on", "high"]

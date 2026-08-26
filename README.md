@@ -29,6 +29,7 @@ Runs 100% locally. No cloud. No data leaves your machine.
 - [Exit Codes](#exit-codes)
 - [Configuration](#configuration)
 - [CI/CD Integration](#cicd-integration)
+- [Pre-commit Hook](#pre-commit-hook)
 - [Architecture](#architecture)
 - [Extending AEGIS](#extending-aegis)
 - [Roadmap](#roadmap)
@@ -341,6 +342,64 @@ jobs:
 ```bash
 # Fail the build only when high-or-worse findings exist
 aegis scan --fail-on high .
+```
+
+## Pre-commit Hook
+
+Run AEGIS automatically before every commit. Add this to your
+`.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/luciferizzzz/AEGIS
+    rev: v1.4.0  # use the latest tag
+    hooks:
+      - id: aegis
+```
+
+Then install the hook:
+
+```bash
+pre-commit install
+```
+
+AEGIS will now scan staged files on every `git commit`. The commit is
+blocked if any finding at **high** severity or above is detected.
+
+### Customizing the hook
+
+Override the default `--fail-on high` threshold via `args`:
+
+```yaml
+repos:
+  - repo: https://github.com/luciferizzzz/AEGIS
+    rev: v1.4.0
+    hooks:
+      - id: aegis
+        args: ["--fail-on", "medium"]  # fail on medium or worse
+```
+
+Or run only specific layers:
+
+```yaml
+repos:
+  - repo: https://github.com/luciferizzzz/AEGIS
+    rev: v1.4.0
+    hooks:
+      - id: aegis
+        args: ["--layer", "secrets", "--fail-on", "critical"]
+```
+
+### Local hook (from cloned repo)
+
+If you have AEGIS cloned locally:
+
+```yaml
+repos:
+  - repo: https://github.com/luciferizzzz/AEGIS
+    rev: main  # or any branch / tag
+    hooks:
+      - id: aegis
 ```
 
 ## Architecture

@@ -38,6 +38,7 @@ dev = [
 
 [project.scripts]
 aegis = "aegis.cli:main"
+aegis-scan = "aegis.pre_commit:main"
 
 [project.urls]
 Homepage = "https://github.com/luciferizzzz/AEGIS"

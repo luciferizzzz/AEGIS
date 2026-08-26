@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Pre-commit hook** — AEGIS now integrates with the
+  [pre-commit](https://pre-commit.com/) framework. Add `repo: AEGIS` and
+  `id: aegis` to your `.pre-commit-config.yaml` to run a security scan before
+  every commit. Default threshold is `--fail-on high`; override via `args`.
+  Hook only scans staged files for fast feedback.
 - **Layer 5: Infrastructure** — new `infrastructure` layer detecting insecure
   infrastructure across Docker, Kubernetes, GitHub Actions, and Terraform/CloudFormation:
   - **Docker security** — running as root (no USER directive), unpinned/`latest`
