@@ -5,7 +5,7 @@ All notable changes to AEGIS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.4.0] - 2026-08-25
+## [1.5.0] - 2026-08-26
 
 ### Added
 
@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `id: aegis` to your `.pre-commit-config.yaml` to run a security scan before
   every commit. Default threshold is `--fail-on high`; override via `args`.
   Hook only scans staged files for fast feedback.
+- **`aegis-scan` CLI entry point** — new console script for pre-commit hook
+  integration.
+
+## [1.4.0] - 2026-08-25
+
+### Added
+
 - **Layer 5: Infrastructure** — new `infrastructure` layer detecting insecure
   infrastructure across Docker, Kubernetes, GitHub Actions, and Terraform/CloudFormation:
   - **Docker security** — running as root (no USER directive), unpinned/`latest`
@@ -159,6 +166,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub Actions test workflow (pytest + ruff + mypy) on Python 3.10/3.12/3.14.
 - 39 unit tests.
 
+[1.5.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.5.0
 [1.4.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.4.0
 [1.3.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.3.0
 [1.2.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.2.0

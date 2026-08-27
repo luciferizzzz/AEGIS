@@ -10,7 +10,7 @@ Runs 100% locally. No cloud. No data leaves your machine.
 [![Tests](https://github.com/luciferizzzz/AEGIS/actions/workflows/test.yml/badge.svg)](https://github.com/luciferizzzz/AEGIS/actions/workflows/test.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.4.0-orange)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.5.0-orange)](CHANGELOG.md)
 
 </div>
 
@@ -352,7 +352,7 @@ Run AEGIS automatically before every commit. Add this to your
 ```yaml
 repos:
   - repo: https://github.com/luciferizzzz/AEGIS
-    rev: v1.4.0  # use the latest tag
+    rev: v1.5.0  # use the latest tag
     hooks:
       - id: aegis
 ```
@@ -373,7 +373,7 @@ Override the default `--fail-on high` threshold via `args`:
 ```yaml
 repos:
   - repo: https://github.com/luciferizzzz/AEGIS
-    rev: v1.4.0
+    rev: v1.5.0
     hooks:
       - id: aegis
         args: ["--fail-on", "medium"]  # fail on medium or worse
@@ -384,7 +384,7 @@ Or run only specific layers:
 ```yaml
 repos:
   - repo: https://github.com/luciferizzzz/AEGIS
-    rev: v1.4.0
+    rev: v1.5.0
     hooks:
       - id: aegis
         args: ["--layer", "secrets", "--fail-on", "critical"]
@@ -472,8 +472,9 @@ The CLI picks it up automatically — no other changes needed.
       TLS verification, session/CSRF hardening, exposure defaults, JWT alg)
 - [x] **Phase 2d** (v1.4.0): Layer 5 — infrastructure (Docker, Kubernetes,
       GitHub Actions, Terraform/CloudFormation)
+- [x] **Phase 2e** (v1.5.0): Pre-commit hook integration, `aegis-scan` entry point
 - [ ] **Phase 3**: Advanced risk scoring, OWASP Top 10 mapping, NIST CSF mapping, SOC 2 mapping,
-      pre-commit hook, GitHub Action marketplace release
+      GitHub Action marketplace release
 
 See [CHANGELOG.md](CHANGELOG.md) for details.
 
