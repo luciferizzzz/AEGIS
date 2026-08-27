@@ -5,6 +5,21 @@ All notable changes to AEGIS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-08-27
+
+### Added
+
+- **GitHub Action** — new composite action (`action.yaml`) wrapping
+  `aegis scan --format sarif --fail-on high`. Drop into any repository and
+  upload the SARIF output straight to GitHub Code Scanning (compatible since
+  v1.1.0). Zero network calls from AEGIS itself — scanning stays local-first.
+  - Configurable inputs: `target`, `fail-on`, `min-severity`, `sarif-file`,
+    `version`, `config`.
+  - Outputs `sarif-file` and `exit-code` so workflows can fail the build on
+    findings after uploading the report.
+  - Publishable to the GitHub Action Marketplace (README usage example +
+    `branding` metadata included).
+
 ## [1.5.0] - 2026-08-26
 
 ### Added
@@ -166,6 +181,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub Actions test workflow (pytest + ruff + mypy) on Python 3.10/3.12/3.14.
 - 39 unit tests.
 
+[1.6.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.6.0
 [1.5.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.5.0
 [1.4.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.4.0
 [1.3.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.3.0
