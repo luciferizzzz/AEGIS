@@ -1,7 +1,7 @@
 # 🧪 AEGIS Testing Guide
 
 > Panduan resmi untuk tester/reviewer sebelum approve PR.
-> Referensi saat ini: v1.4.0 (Layer 5: Infrastructure) — semua 5 layer selesai.
+> Referensi saat ini: v1.6.0 (GitHub Action) — 5 layer + pre-commit hook + GitHub Action.
 
 ---
 
@@ -9,7 +9,7 @@
 
 ```powershell
 git fetch origin
-git checkout feat/v1.3.0
+git checkout origin/main
 pip install -e ".[dev]"
 
 # Folder kerja untuk test manual (pakai key PALSU saja!)
@@ -32,9 +32,9 @@ $key = "sk-proj-" + ("a" * 20) + "T3Bl" + "bkFJ" + ("b" * 11)
 
 | Perintah | Kriteria lulus |
 |----------|----------------|
-| `pytest -v` | **161 passed**, 0 failed |
+| `pytest -v` | **204 passed**, 0 failed |
 | `ruff check src/ tests/` | `All checks passed!` |
-| `mypy src/` | `Success: no issues found in 14 source files` |
+| `mypy src/` | `Success: no issues found in 16 source files` |
 
 Peta file test:
 
@@ -46,6 +46,7 @@ Peta file test:
 | `tests/test_dependencies.py` | Parser requirements / package-lock / pyproject |
 | `tests/test_patterns.py` | Layer 3: SQLi / XSS / deserialization / eval-exec / shell |
 | `tests/test_configuration.py` | Layer 4: debug mode / CORS / TLS verify / session-CSRF / exposure / JWT none |
+| `tests/test_infrastructure.py` | Layer 5: Docker / K8s / GitHub Actions / Terraform-CloudFormation |
 | `tests/test_scorer.py` | Rumus risk score |
 | `tests/test_cli.py` | CLI end-to-end: exit codes, format, config, init |
 
@@ -132,10 +133,10 @@ Get-Content out.sarif | python -m json.tool | Select-Object -First 10
 
 ## D. Setelah Semua Hijau
 
-1. Approve PR `feat/v1.3.0`
+1. Approve PR/branch fitur
 2. Merge ke `main` (merge commit `--no-ff` — histori branch tetap terlihat)
-3. Tag release: `git tag v1.3.0 && git push origin main --tags`
-4. Centang checklist status di catatan Obsidian `Projact/AEGIS/v1.3.0.md`
+3. Tag release: `git tag vX.Y.Z && git push origin main --tags`
+4. Centang checklist status di catatan Obsidian `Projact/AEGIS/vX.Y.Z.md`
 
 ---
 

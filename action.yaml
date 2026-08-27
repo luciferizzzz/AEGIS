@@ -1,0 +1,92 @@
+name: AEGIS Security Scan
+description: >-
+  Run AEGIS (AI Security Posture Auditor) against your repository and produce a
+  SARIF 2.1.0 report compatible with GitHub Code Scanning. Local-first: AEGIS
+  never uploads your code; the report stays in your workflow.
+author: Project 001
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  target:
+    description: >-
+      Path to scan (file or directory). Relative to the repository root.
+    required: false
+    default: "."
+  fail-on:
+    description: >-
+      Exit-code policy for CI. One of auto|never|critical|high|medium|low|info.
+      Exposed via the exit-code output so the workflow can fail the build when
+      findings reach this severity.
+    required: false
+    default: "high"
+  min-severity:
+    description: >-
+      Only report findings at/above this severity. One of
+      critical|high|medium|low|info.
+    required: false
+    default: "info"
+  sarif-file:
+    description: >-
+      Output path for the SARIF report (relative to the workspace root).
+    required: false
+    default: aegis-results.sarif
+  version:
+    description: >-
+      AEGIS version to install (git ref/tag, e.g. v1.6.0). Defaults to main.
+    required: false
+    default: main
+  config:
+    description: >-
+      Optional path to an aegis.yaml config file (relative to the repository
+      root).
+    required: false
+    default: ""
+
+outputs:
+  sarif-file:
+    description: Path of the generated SARIF report.
+    value: ${{ steps.scan.outputs.sarif_file }}
+  exit-code:
+    description: Exit code of the `aegis scan` command.
+    value: ${{ steps.scan.outputs.exit_code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install AEGIS
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        pip install "git+https://github.com/luciferizzzz/AEGIS.git@${{ inputs.version }}"
+
+    - name: Run AEGIS scan
+      id: scan
+      shell: bash
+      run: |
+        args=("--format" "sarif" "--fail-on" "${{ inputs.fail-on }}" "--min-severity" "${{ inputs.min-severity }}")
+        if [[ -n "${{ inputs.config }}" ]]; then
+          args+=("--config" "${{ inputs.config }}")
+        fi
+        args+=("${{ inputs.target }}")
+
+        set +e
+        aegis scan "${args[@]}" > "${{ inputs.sarif-file }}" 2> /tmp/aegis-scan.err
+        code=$?
+        set -e
+
+        echo "sarif_file=${{ inputs.sarif-file }}" >> "$GITHUB_OUTPUT"
+        echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+
+        if [[ $code -ne 0 ]]; then
+          echo "::warning::AEGIS found findings at/above '${{ inputs.fail-on }}'. SARIF report: ${{ inputs.sarif-file }}"
+        fi
+        # Always succeed so the SARIF upload step still runs; the workflow can
+        # fail the build via the exit-code output (see README example).
+        exit 0
