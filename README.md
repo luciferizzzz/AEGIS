@@ -10,7 +10,7 @@ Runs 100% locally. No cloud. No data leaves your machine.
 [![Tests](https://github.com/luciferizzzz/AEGIS/actions/workflows/test.yml/badge.svg)](https://github.com/luciferizzzz/AEGIS/actions/workflows/test.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.0-orange)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.7.0-orange)](CHANGELOG.md)
 
 </div>
 
@@ -108,6 +108,9 @@ aegis scan --layer secrets ./src
 
 # Machine-readable output
 aegis scan --format json .
+
+# Shareable HTML report (great for PMs / non-technical stakeholders)
+aegis scan --format html . > aegis-report.html
 ```
 
 Example report:
@@ -142,7 +145,7 @@ Scan a file or directory.
 | Option | Description |
 |---|---|
 | `-l, --layer [all\|secrets\|dependencies\|code-patterns\|configuration]` | Layer(s) to run. Default: `all` |
-| `-f, --format [text\|json\|sarif]` | Output format. Default: `text` |
+| `-f, --format [text\|json\|sarif\|html]` | Output format. Default: `text` |
 | `-c, --config PATH` | YAML config file (see [Configuration](#configuration)) |
 | `--min-severity [critical\|high\|medium\|low\|info]` | Only display findings at/above this severity (overrides config) |
 | `--fail-on [auto\|never\|critical\|high\|medium\|low\|info]` | Exit-code policy for CI. Default: `auto` |
@@ -240,6 +243,13 @@ weighting above and the report colors:
 | Text | `--format text` | Humans, terminal, code review |
 | JSON | `--format json` | Piping to other tools, dashboards |
 | SARIF | `--format sarif` | GitHub Code Scanning & most CI security gates |
+| HTML | `--format html` | Self-contained, shareable reports for PMs / non-technical stakeholders |
+
+> The HTML report is a single self-contained file (inline CSS, no external
+> assets). It includes a color-coded risk score gauge, severity summary chips,
+> and per-severity finding cards with location, evidence, and fix suggestions.
+> Redirect it to a file to share:
+> `aegis scan --format html . > report.html`
 
 SARIF output is v2.1.0 compatible — upload it directly in GitHub Actions:
 
@@ -526,6 +536,7 @@ The CLI picks it up automatically — no other changes needed.
       GitHub Actions, Terraform/CloudFormation)
 - [x] **Phase 2e** (v1.5.0): Pre-commit hook integration, `aegis-scan` entry point
 - [x] **Phase 2f** (v1.6.0): GitHub Action (`action.yaml`) — SARIF to Code Scanning
+- [x] **Phase 2g** (v1.7.0): HTML report — shareable single-file output for stakeholders
 - [ ] **Phase 3**: Advanced risk scoring, OWASP Top 10 mapping, NIST CSF mapping, SOC 2 mapping,
       GitHub Action marketplace release
 

@@ -5,6 +5,22 @@ All notable changes to AEGIS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] - 2026-09-02
+
+### Added
+
+- **HTML report** — new `--format html` output that renders a self-contained,
+  shareable security report. Perfect for PMs and non-technical stakeholders who
+  don't read terminal/JSON/SARIF output.
+  - Single-file output with inline CSS, no external assets — just redirect to a
+    file and open in any browser: `aegis scan --format html . > report.html`.
+  - Color-coded risk score gauge (Healthy/Fair/Poor/Bad), severity summary
+    chips, and per-severity finding cards with location, layer, evidence, and
+    fix suggestions.
+  - Honors `--min-severity` and `--no-evidence` like other formats.
+  - All user-facing text is ASCII-safe to avoid encoding issues on Windows
+    consoles; findings are HTML-escaped to prevent output injection.
+
 ## [1.6.0] - 2026-08-27
 
 ### Added
@@ -181,6 +197,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub Actions test workflow (pytest + ruff + mypy) on Python 3.10/3.12/3.14.
 - 39 unit tests.
 
+[1.7.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.7.0
 [1.6.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.6.0
 [1.5.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.5.0
 [1.4.0]: https://github.com/luciferizzzz/AEGIS/releases/tag/v1.4.0
