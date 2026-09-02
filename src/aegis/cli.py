@@ -8,7 +8,7 @@ import click
 
 from aegis import __version__
 from aegis.core.config import load_config, severity_at_least
-from aegis.core.reporter import format_json, format_sarif, format_text
+from aegis.core.reporter import format_html, format_json, format_sarif, format_text
 from aegis.core.scanner import get_available_layers, scan
 from aegis.models import ScanResult
 
@@ -38,7 +38,7 @@ def main() -> None:
     "-f",
     "--format",
     "output_format",
-    type=click.Choice(["text", "json", "sarif"]),
+    type=click.Choice(["text", "json", "sarif", "html"]),
     default="text",
     help="Output format. Default: text",
 )
@@ -127,6 +127,14 @@ def scan_cmd(
         click.echo(format_json(result))
     elif output_format == "sarif":
         click.echo(format_sarif(result))
+    elif output_format == "html":
+        click.echo(
+            format_html(
+                result,
+                min_severity=effective_min or "info",
+                show_evidence=not no_evidence,
+            )
+        )
     else:
         click.echo(
             format_text(
@@ -211,6 +219,7 @@ risk_scoring:
     info: 0.0
 
 reporting:
+  # format: text | json | sarif | html
   format: text
   color: true
   show_evidence: true

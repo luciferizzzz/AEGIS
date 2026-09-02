@@ -68,7 +68,8 @@ risk_scoring:
     info: 0.0
 
 reporting:
-  # Default output format
+  # Default output format (text | json | sarif | html)
+  # NOTE: format in config is informational; the CLI --format flag is authoritative.
   format: text
 
   # Colors in terminal

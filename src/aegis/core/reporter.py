@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 import re
 from io import StringIO
@@ -111,6 +112,230 @@ def format_json(result: ScanResult) -> str:
     """
     data = {"tool": "aegis", "version": __version__, **result.to_dict()}
     return json.dumps(data, indent=2, default=str)
+
+
+def format_html(
+    result: ScanResult,
+    min_severity: str = "info",
+    show_evidence: bool = True,
+) -> str:
+    """Format scan result as a self-contained HTML report.
+
+    The report is a single file with inline CSS (no external assets) so it
+    can easily be shared with non-technical stakeholders. Risk score is shown
+    as a colored badge + a simple bar; findings are grouped by severity with
+    color-coded cards.
+
+    Args:
+        result: ScanResult to format.
+        min_severity: Minimum severity to display.
+        show_evidence: Whether to show evidence snippets.
+
+    Returns:
+        A complete HTML document as a string.
+    """
+    # --- Summary data ---
+    by_severity = result.by_severity
+    counts = {s.value: len(by_severity[s]) for s in Severity}
+    total = result.total_findings
+    score = result.score
+    score_level, score_color = _score_meta(score)
+    score_pct = max(0.0, min(100.0, score * 10.0))
+
+    severity_order = [
+        Severity.CRITICAL,
+        Severity.HIGH,
+        Severity.MEDIUM,
+        Severity.LOW,
+        Severity.INFO,
+    ]
+    severity_labels = {s: s.value.upper() for s in Severity}
+    severity_hex = {
+        Severity.CRITICAL: "#d93a3a",
+        Severity.HIGH: "#e8890c",
+        Severity.MEDIUM: "#d4a017",
+        Severity.LOW: "#2e9e5b",
+        Severity.INFO: "#6b7280",
+    }
+
+    # --- Build finding sections (filtered by min severity) ---
+    sections: list[str] = []
+    for sev in severity_order:
+        if not severity_at_least(sev.value, min_severity):
+            continue
+        findings = by_severity[sev]
+        if not findings:
+            continue
+        color = severity_hex[sev]
+
+        cards: list[str] = []
+        for f in findings:
+            loc = html.escape(f.file_path or "n/a")
+            if f.line_number:
+                loc += f":{f.line_number}"
+            evidence_html = ""
+            if show_evidence and f.evidence:
+                evidence_html = (
+                    "<pre class='evidence'>"
+                    + html.escape(f.evidence[:200])
+                    + "</pre>"
+                )
+            fix_html = ""
+            if f.recommendation:
+                fix_html = (
+                    "<p class='fix'><strong>Fix:</strong> "
+                    + html.escape(f.recommendation)
+                    + "</p>"
+                )
+            cards.append(
+                f"""
+                <div class="finding-card" style="border-left: 4px solid {color};">
+                  <div class="finding-head">
+                    <span class="badge" style="background: {color};">{sev.value}</span>
+                    <span class="finding-title">{html.escape(f.title)}</span>
+                    <span class="layer-tag">{html.escape(f.layer)}</span>
+                  </div>
+                  <div class="finding-meta">{loc}</div>
+                  <p class="finding-desc">{html.escape(f.description)}</p>
+                  {fix_html}
+                  {evidence_html}
+                </div>"""
+            )
+
+        sections.append(
+            f"""
+            <h2 style="color: {color};">{severity_labels[sev]}
+            <span class="count" style="background: {color};">{len(findings)}</span></h2>
+            {''.join(cards)}"""
+        )
+
+    if not sections:
+        if total == 0:
+            empty = "<div class='empty'>No security issues found!</div>"
+        else:
+            empty = (
+                "<div class='empty'>"
+                + f"{total} finding(s) below '{html.escape(min_severity)}' threshold "
+                + "- nothing to display.</div>"
+            )
+        sections.append(empty)
+
+    # --- Summary chips per severity ---
+    chips = "".join(
+        f"<div class='chip'><span class='chip-num' style='color:{severity_hex[s]}'>"
+        f"{counts[s.value]}</span><span class='chip-label'>{s.value.upper()}</span></div>"
+        for s in severity_order
+    )
+
+    doc = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AEGIS Security Scan Report</title>
+<style>
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  body {{
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+      Helvetica, Arial, sans-serif;
+    background: #0f172a; color: #e2e8f0; line-height: 1.55;
+    padding: 32px 16px;
+  }}
+  .container {{ max-width: 860px; margin: 0 auto; }}
+  header {{ text-align: center; margin-bottom: 28px; }}
+  .logo {{ font-size: 30px; font-weight: 800; letter-spacing: 1px; }}
+  .logo span {{ color: #38bdf8; }}
+  .tagline {{ color: #94a3b8; margin-top: 4px; font-size: 14px; }}
+  .summary-card {{
+    background: #1e293b; border-radius: 12px; padding: 24px;
+    margin-bottom: 24px; border: 1px solid #334155;
+  }}
+  .score-row {{ display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }}
+  .score-badge {{
+    font-size: 40px; font-weight: 800; text-align: center; min-width: 150px;
+  }}
+  .score-badge .lvl {{ display: block; font-size: 14px; font-weight: 600; }}
+  .score-bar {{ flex: 1; min-width: 180px; }}
+  .bar-track {{ background: #334155; height: 14px; border-radius: 7px; overflow: hidden; }}
+  .bar-fill {{ height: 100%; border-radius: 7px; }}
+  .meta {{ display: flex; gap: 24px; flex-wrap: wrap; margin: 18px 0 10px;
+    color: #94a3b8; font-size: 14px; }}
+  .chips {{ display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }}
+  .chip {{ background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+    padding: 8px 14px; text-align: center; }}
+  .chip-num {{ font-size: 20px; font-weight: 800; }}
+  .chip-label {{ display: block; font-size: 11px; color: #94a3b8;
+    letter-spacing: 0.5px; }}
+  h2 {{ font-size: 18px; margin: 26px 0 12px; display: flex; align-items: center;
+    gap: 8px; }}
+  .count {{ color: #fff; border-radius: 999px; font-size: 13px;
+    padding: 2px 10px; }}
+  .finding-card {{ background: #1e293b; border: 1px solid #334155;
+    border-radius: 10px; padding: 16px; margin-bottom: 12px; }}
+  .finding-head {{ display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }}
+  .badge {{ color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .5px;
+    border-radius: 5px; padding: 3px 8px; text-transform: capitalize; }}
+  .finding-title {{ font-weight: 700; font-size: 15px; }}
+  .layer-tag {{ margin-left: auto; background: #334155; color: #cbd5e1;
+    border-radius: 5px; font-size: 11px; padding: 2px 7px; }}
+  .finding-meta {{ color: #94a3b8; font-size: 13px; margin: 8px 0 4px; }}
+  .finding-desc {{ margin-bottom: 8px; }}
+  .fix {{ color: #a7f3d0; background: #134e4a; border-radius: 6px;
+    padding: 8px 10px; font-size: 13px; margin-bottom: 8px; }}
+  .evidence {{ background: #0f172a; color: #cbd5e1; font-size: 12px;
+    padding: 8px 10px; border-radius: 6px; overflow-x: auto;
+    border: 1px solid #334155; }}
+  .empty {{ background: #134e4a; color: #a7f3d0; border-radius: 10px;
+    padding: 16px; text-align: center; font-weight: 600; }}
+  footer {{ text-align: center; color: #64748b; font-size: 12px;
+    margin-top: 32px; }}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">AEGIS <span>Security Scan Report</span></div>
+    <div class="tagline">Audit yourself before someone else does.</div>
+  </header>
+
+  <div class="summary-card">
+    <div class="score-row">
+      <div class="score-badge" style="color: {score_color};">
+        {score:.1f}<span class="lvl">{score_level}</span>
+      </div>
+      <div class="score-bar">
+        <div class="bar-track">
+          <div class="bar-fill" style="width: {score_pct:.1f}%; background: {score_color};"></div>
+        </div>
+        <div class="meta">
+          <span>Files: {result.files_scanned} scanned</span>
+          <span>Time: {result.scan_time:.2f}s</span>
+          <span>Layers: {html.escape(', '.join(result.layers_run))}</span>
+        </div>
+        <div class="chips">{chips}</div>
+      </div>
+    </div>
+  </div>
+
+  {''.join(sections)}
+
+  <footer>Generated by AEGIS v{__version__} - local-first, no data leaves your machine.</footer>
+</div>
+</body>
+</html>"""
+    return doc
+
+
+def _score_meta(score: float) -> tuple[str, str]:
+    """Return (level label, hex color) for a risk score."""
+    if score >= 8.0:
+        return "Healthy", "#22c55e"
+    elif score >= 6.0:
+        return "Fair", "#eab308"
+    elif score >= 4.0:
+        return "Poor", "#f97316"
+    else:
+        return "Bad", "#ef4444"
 
 
 def format_sarif(result: ScanResult) -> str:

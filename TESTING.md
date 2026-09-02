@@ -1,7 +1,7 @@
 # 🧪 AEGIS Testing Guide
 
 > Panduan resmi untuk tester/reviewer sebelum approve PR.
-> Referensi saat ini: v1.6.0 (GitHub Action) — 5 layer + pre-commit hook + GitHub Action.
+> Referensi saat ini: v1.7.0 (HTML report) — 5 layer + pre-commit hook + GitHub Action + HTML report.
 
 ---
 
@@ -32,7 +32,7 @@ $key = "sk-proj-" + ("a" * 20) + "T3Bl" + "bkFJ" + ("b" * 11)
 
 | Perintah | Kriteria lulus |
 |----------|----------------|
-| `pytest -v` | **204 passed**, 0 failed |
+| `pytest -v` | **212 passed**, 0 failed |
 | `ruff check src/ tests/` | `All checks passed!` |
 | `mypy src/` | `Success: no issues found in 16 source files` |
 
@@ -49,6 +49,7 @@ Peta file test:
 | `tests/test_infrastructure.py` | Layer 5: Docker / K8s / GitHub Actions / Terraform-CloudFormation |
 | `tests/test_scorer.py` | Rumus risk score |
 | `tests/test_cli.py` | CLI end-to-end: exit codes, format, config, init |
+| `tests/test_html_report.py` | HTML report: struktur, escaping, filter severity, output CLI |
 
 ### CI GitHub Actions
 
@@ -74,6 +75,23 @@ kanan; semua harus cocok.
 | 7 | Init anti-timpa | `aegis init` dua kali di folder yang sama | panggilan kedua error (`already exists`), file lama tidak berubah |
 | 8 | SARIF valid | `aegis scan --format sarif . > out.sarif` | JSON valid: `"version": "2.1.0"`, `"tool": "AEGIS"`, `"results"` berisi ≥1 entry dengan `locations` |
 | 9 | Bug fix max_file_size | `'AWS_KEY = "AKIAIOSFODNN7EXAMPLE"' | Out-File big.py` lalu tambahkan padding komentar sampai >1 MB → `aegis scan .` | `big.py` dilewati; `app.py` tetap terdeteksi |
+
+### Skenario tambahan v1.7.0 (HTML report)
+
+```powershell
+# Generate HTML report
+aegis scan --format html . > out.html
+```
+
+Ekspektasi:
+- `out.html` dimulai `<!DOCTYPE html>` dan memuat *"AEGIS Security Scan Report"*.
+- Ada elemen *risk score gauge* (class `score-badge` + `bar-fill`) dan *finding cards*
+  (class `finding-card`) berisi title, lokasi, evidence, dan fix.
+- Buka di browser — semuanya render tanpa file eksternal (CSS inline).
+- `--min-severity high .` → finding MEDIUM tidak tampil di HTML, muncul *"finding(s)
+  below 'high' threshold - nothing to display."*
+- Redisplay aman di console Windows (tidak ada `UnicodeEncodeError`) — output
+  HTML sengaja bebas karakter non-ASCII agar bisa di-echo di encoding cp1252.
 
 ### Skenario tambahan v1.2.0 (Layer 3: code-patterns)
 
