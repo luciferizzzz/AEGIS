@@ -1,7 +1,7 @@
 # 🧪 AEGIS Testing Guide
 
 > Panduan resmi untuk tester/reviewer sebelum approve PR.
-> Referensi saat ini: v1.7.0 (HTML report) — 5 layer + pre-commit hook + GitHub Action + HTML report.
+> Referensi saat ini: v1.8.0 (baseline & diff mode) — 5 layer + pre-commit hook + GitHub Action + HTML report + baseline.
 
 ---
 
@@ -32,9 +32,9 @@ $key = "sk-proj-" + ("a" * 20) + "T3Bl" + "bkFJ" + ("b" * 11)
 
 | Perintah | Kriteria lulus |
 |----------|----------------|
-| `pytest -v` | **212 passed**, 0 failed |
+| `pytest -v` | **227 passed**, 0 failed |
 | `ruff check src/ tests/` | `All checks passed!` |
-| `mypy src/` | `Success: no issues found in 16 source files` |
+| `mypy src/` | `Success: no issues found in 17 source files` |
 
 Peta file test:
 
@@ -50,6 +50,7 @@ Peta file test:
 | `tests/test_scorer.py` | Rumus risk score |
 | `tests/test_cli.py` | CLI end-to-end: exit codes, format, config, init |
 | `tests/test_html_report.py` | HTML report: struktur, escaping, filter severity, output CLI |
+| `tests/test_baseline.py` | Baseline: fingerprint, save/load, compare/diff, `--fail-on regression`, CLI wiring |
 
 ### CI GitHub Actions
 
@@ -92,6 +93,34 @@ Ekspektasi:
   below 'high' threshold - nothing to display."*
 - Redisplay aman di console Windows (tidak ada `UnicodeEncodeError`) — output
   HTML sengaja bebas karakter non-ASCII agar bisa di-echo di encoding cp1252.
+
+### Skenario tambahan v1.8.0 (baseline & diff mode)
+
+```powershell
+# 1. Save baseline dari project bersih
+aegis scan --save-baseline baseline.json .
+#    -> baseline.json dibuat, memuat "score" + "findings": []
+
+# 2. Tambahkan finding baru
+'AWS_KEY = "AKIAIOSFODNN7EXAMPLE"' | Out-File secret.py
+
+# 3. Diff vs baseline — hanya finding baru yang muncul
+aegis scan --baseline baseline.json .
+#    -> header "Baseline diff: score 10.0 -> 0.0 | 1 new, 0 removed | REGRESSED"
+#    -> hanya finding AWS yang tampil (finding baseline lama tidak dimunculkan)
+
+# 4. Fail on regression (exit 1 karena score turun)
+aegis scan --baseline baseline.json --fail-on regression .
+#    -> $LASTEXITCODE = 1
+
+# 5. Baseline tidak tepat yang sama -> tidak regressed (exit 0)
+#    hapus secret.py, lalu: aegis scan --baseline baseline.json --fail-on regression .
+#    -> "| 0 new ... | OK", $LASTEXITCODE = 0
+```
+
+Ekspektasi: baseline JSON roundtrip benar; `--baseline` hanya menampilkan
+finding yang *baru* (lokasi/title/layer tidak ada di baseline); `--fail-on
+regression` exit non-zero hanya saat skor turun dari baseline.
 
 ### Skenario tambahan v1.2.0 (Layer 3: code-patterns)
 

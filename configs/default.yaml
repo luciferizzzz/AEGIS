@@ -81,3 +81,8 @@ reporting:
   # Only report findings at or above this severity
   # (CLI flag --min-severity overrides this)
   min_severity: info
+
+# Baseline & diff mode (usage via CLI flags):
+#   aegis scan --save-baseline baseline.json .   # snapshot posture
+#   aegis scan --baseline baseline.json .        # show only new findings
+#   aegis scan --baseline baseline.json --fail-on regression .  # fail on drop

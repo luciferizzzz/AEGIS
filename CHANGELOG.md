@@ -5,6 +5,24 @@ All notable changes to AEGIS are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-09-07
+
+### Added
+
+- **Baseline & diff mode** — save a scan snapshot as a JSON baseline file and
+  compare future scans against it to surface only new/changed findings.
+  - `--save-baseline baseline.json` writes the full scan result (risk score +
+    all findings) to a JSON file for later comparison.
+  - `--baseline baseline.json` compares the current scan against the saved
+    baseline and outputs only findings not present in the baseline. A
+    "Baseline diff" summary header shows score movement, new/removed counts,
+    and regression status.
+  - `--fail-on regression` exits non-zero when the current risk score is
+    lower than the baseline score — designed for CI gates that want to catch
+    security posture degradation.
+  - Baseline files include `tool`, `version`, `score`, `findings` (with stable
+    fingerprints based on layer + title + file + line), and `layers_run`.
+
 ## [1.7.0] - 2026-09-02
 
 ### Added

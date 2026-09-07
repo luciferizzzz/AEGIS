@@ -10,7 +10,7 @@ Runs 100% locally. No cloud. No data leaves your machine.
 [![Tests](https://github.com/luciferizzzz/AEGIS/actions/workflows/test.yml/badge.svg)](https://github.com/luciferizzzz/AEGIS/actions/workflows/test.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.7.0-orange)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.8.0-orange)](CHANGELOG.md)
 
 </div>
 
@@ -68,7 +68,9 @@ philosophy:
 - 🧩 **Modular Layers** — run everything or target one layer per scan
 - ⚙️ **Configurable** — YAML config with excludes, file-size limits, layer toggles
 - 🤖 **CI/CD Ready** — SARIF output for GitHub Code Scanning, `--fail-on`
-  thresholds, stable exit codes
+  thresholds (including regression detection via baselines), stable exit codes
+- 📸 **Baseline & Diff Mode** — save scan snapshots and compare future scans
+  against them to surface only new findings; fail CI on score regression
 - 🔒 **Local-first** — zero network calls, zero telemetry
 
 ## Installation
@@ -148,7 +150,9 @@ Scan a file or directory.
 | `-f, --format [text\|json\|sarif\|html]` | Output format. Default: `text` |
 | `-c, --config PATH` | YAML config file (see [Configuration](#configuration)) |
 | `--min-severity [critical\|high\|medium\|low\|info]` | Only display findings at/above this severity (overrides config) |
-| `--fail-on [auto\|never\|critical\|high\|medium\|low\|info]` | Exit-code policy for CI. Default: `auto` |
+| `--fail-on [auto\|never\|regression\|critical\|high\|medium\|low\|info]` | Exit-code policy for CI. `regression` fails when risk score drops below `--baseline`. Default: `auto` |
+| `--baseline PATH` | Compare the scan against a saved baseline and report only new/changed findings |
+| `--save-baseline PATH` | Save the scan result as a JSON baseline file for later `--baseline` comparisons |
 | `--no-color` | Disable ANSI colors |
 | `--no-evidence` | Hide evidence snippets |
 
@@ -269,6 +273,50 @@ SARIF output is v2.1.0 compatible — upload it directly in GitHub Actions:
 | `!= 0` | Usage/config errors (invalid target, invalid config, …) |
 
 Use `--fail-on never` if you only want the report without failing CI.
+
+## Baseline & Diff Mode
+
+Tier-2 retention feature: capture a security snapshot, then track whether the
+project is improving or regressing over time.
+
+### Save a baseline
+
+```bash
+# Snapshot the current posture into a JSON baseline file
+aegis scan --save-baseline baseline.json .
+```
+
+This writes `tool`, `version`, `score`, `findings` (with stable fingerprints
+per finding) and `layers_run`. Commit the baseline file to version control to
+track history.
+
+### Diff against a baseline
+
+```bash
+# Report only findings that are NEW (not present in the saved baseline)
+aegis scan --baseline baseline.json .
+
+# Same, with a machine-readable summary
+aegis scan --baseline baseline.json --format json .
+```
+
+Output includes a `Baseline diff` summary:
+
+```
+Baseline diff: score 10.0 -> 0.0 | 1 new, 0 removed | REGRESSED
+```
+
+### Fail CI on regression
+
+```bash
+# Exit non-zero when the risk score drops below the baseline score
+aegis scan --baseline baseline.json --fail-on regression .
+```
+
+`--fail-on regression` returns `0` when the score is equal or higher than the
+baseline, and `1` when it has regressed. Pair with `--fail-on never`-style
+reporting if you only want to gate without failing: combine `--baseline` with
+the severity thresholds otherwise.
 
 ## Configuration
 
@@ -475,7 +523,8 @@ repos:
 │  core/scanner.py   orchestrator (layer registry)    │
 │    ├── core/config.py    YAML config loader         │
 │    ├── core/scorer.py    risk scoring engine        │
-│    └── core/reporter.py  text / JSON / SARIF        │
+│    ├── core/baseline.py  baseline save/load/compare │
+│    └── core/reporter.py  text / JSON / SARIF / HTML │
 │                                                     │
 │  layers/base.py         abstract BaseLayer          │
 │    ├── layers/secrets.py        Layer 1              │
@@ -537,6 +586,7 @@ The CLI picks it up automatically — no other changes needed.
 - [x] **Phase 2e** (v1.5.0): Pre-commit hook integration, `aegis-scan` entry point
 - [x] **Phase 2f** (v1.6.0): GitHub Action (`action.yaml`) — SARIF to Code Scanning
 - [x] **Phase 2g** (v1.7.0): HTML report — shareable single-file output for stakeholders
+- [x] **Phase 2h** (v1.8.0): Baseline & diff mode — save snapshots, report new findings only, fail CI on regression
 - [ ] **Phase 3**: Advanced risk scoring, OWASP Top 10 mapping, NIST CSF mapping, SOC 2 mapping,
       GitHub Action marketplace release
 
